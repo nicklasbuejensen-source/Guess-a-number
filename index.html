@@ -3,259 +3,453 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Gæt et tal</title>
+  <title>Madplan – Ugens opskrifter</title>
   <style>
     :root { --radius: 12px; }
     * { box-sizing: border-box; }
     body {
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      margin: 0; padding: 16px; background: #f6f7fb;
+      margin: 0; padding: 16px; background: #f6f7fb; color: #111827;
     }
     .app {
-      max-width: 520px; margin: 0 auto; background: #fff; padding: 18px;
+      max-width: 860px; margin: 0 auto; background: #fff; padding: 18px;
       border-radius: var(--radius); box-shadow: 0 6px 24px rgba(0,0,0,0.06);
     }
-    h1 { font-size: 1.3rem; margin: 0 0 8px; }
-    p { margin: 8px 0; }
-    .controls { display: grid; grid-template-columns: 1fr 1fr auto;
-      gap: 8px; align-items: end; margin: 8px 0 4px; }
-    .controls label { display: grid; gap: 4px; font-size: 0.95rem; }
-    select { padding: 10px 12px; border: 1px solid #d7d9e0; border-radius: var(--radius); background: #fff; }
-    #guessForm { display: flex; gap: 8px; margin-top: 8px; }
-    #guess {
-      flex: 1; font-size: 1.1rem; padding: 12px 14px;
-      border: 1px solid #d7d9e0; border-radius: var(--radius); outline: none;
+    h1 { font-size: 1.4rem; margin: 0 0 4px; }
+    h2 { font-size: 1.1rem; margin: 24px 0 10px; }
+    h3 { font-size: 1.05rem; margin: 0 0 4px; }
+    p { margin: 6px 0; }
+    .lead { color: #4b5563; font-size: 0.95rem; }
+
+    .week-nav {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      margin: 14px 0; padding: 12px; background: #f6f7fb; border-radius: var(--radius);
     }
-    #guess:focus { border-color: #6b8cff; box-shadow: 0 0 0 3px rgba(107,140,255,0.25); }
+    .week-nav label { display: flex; align-items: center; gap: 6px; font-size: 0.95rem; }
+    select {
+      padding: 8px 10px; border: 1px solid #d7d9e0; border-radius: var(--radius);
+      background: #fff; font-size: 0.95rem;
+    }
     button {
-      padding: 12px 14px; font-size: 1rem; border: 0; border-radius: var(--radius);
+      padding: 8px 14px; font-size: 0.95rem; border: 0; border-radius: var(--radius);
       cursor: pointer; background: #111827; color: #fff;
     }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
-    #feedback { min-height: 1.6em; font-weight: 600; }
-    .meta { color: #4b5563; font-size: 0.95rem; }
-    .visually-hidden {
-      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-      overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+    button.secondary { background: #e5e7eb; color: #111827; }
+    .week-nav .spacer { flex: 1; }
+    .week-title { font-weight: 700; }
+    .week-range { color: #6b7280; font-size: 0.9rem; }
+
+    .day-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px; margin-top: 8px;
     }
-    @media (max-width: 420px) { .controls { grid-template-columns: 1fr; } }
+    .day-card {
+      border: 1px solid #e5e7eb; border-radius: var(--radius); padding: 12px;
+      background: #fff; display: flex; flex-direction: column; gap: 6px;
+    }
+    .day-name { font-size: 0.85rem; text-transform: uppercase; letter-spacing: .04em; color: #6b7280; }
+    .badge {
+      display: inline-block; font-size: 0.75rem; font-weight: 600;
+      padding: 2px 8px; border-radius: 999px; align-self: flex-start;
+    }
+    .badge-kod { background: #fde68a; color: #92400e; }
+    .badge-fisk { background: #bfdbfe; color: #1e3a8a; }
+    .badge-veg { background: #bbf7d0; color: #065f46; }
+
+    details { margin-top: 4px; }
+    summary {
+      cursor: pointer; font-size: 0.9rem; font-weight: 600; color: #374151;
+      padding: 4px 0;
+    }
+    details ul, details ol { margin: 6px 0 0 0; padding-left: 20px; font-size: 0.9rem; }
+    details li { margin-bottom: 4px; }
+    details h4 { font-size: 0.85rem; margin: 8px 0 2px; color: #6b7280; }
+
+    .shopping ul {
+      list-style: none; padding: 0; margin: 0;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 16px;
+    }
+    .shopping li { font-size: 0.92rem; display: flex; align-items: baseline; gap: 6px; }
+    .shopping li::before { content: "•"; color: #9ca3af; }
+
+    footer.note { margin-top: 24px; font-size: 0.85rem; color: #9ca3af; }
+
+    @media (max-width: 420px) {
+      .week-nav { justify-content: center; }
+    }
   </style>
 </head>
 <body>
   <div class="app">
-    <h1>Gæt et tal</h1>
-    <p>Vælg sværhedsgrad og prøv at gætte det hemmelige tal.</p>
+    <h1>🍽️ Madplan – Ugens opskrifter</h1>
+    <p class="lead">
+      Vælg en uge (1–52), og få et forslag til 7 dages aftensmad. Retterne er
+      sammensat, så de varierer fra uge til uge hele året – ingen uge har de
+      samme retter som en anden.
+    </p>
 
-    <section class="controls">
+    <section class="week-nav">
+      <button id="prevWeek" class="secondary" type="button">← Forrige uge</button>
       <label>
-        Sværhedsgrad:
-        <select id="range">
-          <option value="10">1–10 (nem)</option>
-          <option value="50">1–50 (mellem)</option>
-          <option value="100">1–100 (svær)</option>
-        </select>
+        Uge
+        <select id="weekSelect"></select>
       </label>
-
-      <label>
-        Maks. forsøg:
-        <select id="maxTries">
-          <option value="5">5</option>
-          <option value="7" selected>7</option>
-          <option value="10">10</option>
-          <option value="∞">Ubegrænset</option>
-        </select>
-      </label>
-
-      <button id="newGameBtn" type="button">Ny runde</button>
+      <button id="nextWeek" class="secondary" type="button">Næste uge →</button>
+      <button id="thisWeekBtn" type="button">Denne uge</button>
+      <span class="spacer"></span>
+      <span class="week-range" id="weekRange"></span>
     </section>
 
-    <form id="guessForm" autocomplete="off">
-      <label for="guess" class="visually-hidden">Dit gæt</label>
-      <input id="guess" name="guess" type="number" inputmode="numeric"
-             placeholder="Skriv dit gæt…" required />
-      <button id="checkBtn" type="submit">Tjek</button>
-    </form>
+    <div class="day-grid" id="dayGrid"></div>
 
-    <p id="feedback" role="status" aria-live="polite"></p>
+    <section class="shopping">
+      <h2>Indkøbsliste for ugen</h2>
+      <p class="lead">Samlet liste over alle ingredienser til ugens 7 retter.</p>
+      <ul id="shoppingList"></ul>
+      <button id="copyListBtn" class="secondary" type="button" style="margin-top:10px;">
+        Kopiér indkøbsliste
+      </button>
+    </section>
 
-    <div class="meta">
-      <p><strong>Forsøg:</strong> <span id="attempts">0</span>
-         — <strong>Tilbage:</strong> <span id="left">∞</span></p>
-      <p><strong>Dine gæt:</strong> <span id="history">—</span></p>
-      <p><strong>Highscore (færrest forsøg for denne sværhedsgrad):</strong>
-         <span id="highscore">—</span></p>
-    </div>
-
-    <button id="resetBtn" type="button" hidden>Spil igen</button>
+    <footer class="note">
+      Opskrifterne genereres automatisk ud fra en kombination af hovedingrediens,
+      tilberedningsmetode, tilbehør og smagsgiver – så menuen er ny hver uge
+      hele året (uge 1–52).
+    </footer>
   </div>
 
   <script>
   (() => {
-    const form = document.getElementById('guessForm');
-    const input = document.getElementById('guess');
-    const checkBtn = document.getElementById('checkBtn');
-    const feedback = document.getElementById('feedback');
-    const attemptsEl = document.getElementById('attempts');
-    const leftEl = document.getElementById('left');
-    const historyEl = document.getElementById('history');
-    const resetBtn = document.getElementById('resetBtn');
-    const rangeSel = document.getElementById('range');
-    const maxTriesSel = document.getElementById('maxTries');
-    const newGameBtn = document.getElementById('newGameBtn');
-    const highscoreEl = document.getElementById('highscore');
+    const DAY_NAMES = ['Mandag', 'Tirsdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lørdag', 'Søndag'];
 
-    let secret, attempts, history, maxVal, limit, remaining, gameOver;
+    // --- Data building blocks ---------------------------------------------------
 
-    const keyFor = (maxVal) => \`guessGame.highscore.\${maxVal}\`;
+    const MAINS = [
+      { name: 'kylling',         ingredient: '4 kyllingebryster',         category: 'kod' },
+      { name: 'hakket oksekød',  ingredient: '500 g hakket oksekød',      category: 'kod' },
+      { name: 'oksemørbrad',     ingredient: '500 g oksemørbrad',         category: 'kod' },
+      { name: 'svinekam',        ingredient: '500 g svinekam i skiver',   category: 'kod' },
+      { name: 'laks',            ingredient: '4 laksefileter',            category: 'fisk' },
+      { name: 'torsk',           ingredient: '4 torskefileter',           category: 'fisk' },
+      { name: 'rejer',           ingredient: '400 g rejer',               category: 'fisk' },
+      { name: 'tofu',            ingredient: '400 g tofu',                category: 'veg' },
+      { name: 'kikærter',        ingredient: '2 dåser kikærter',          category: 'veg' },
+      { name: 'røde linser',     ingredient: '250 g røde linser',         category: 'veg' },
+      { name: 'æg',              ingredient: '8 æg',                      category: 'veg' },
+      { name: 'kalkunbryst',     ingredient: '500 g kalkunbryst',         category: 'kod' },
+      { name: 'lammekød',        ingredient: '500 g lammekød i tern',     category: 'kod' },
+      { name: 'røgede pølser',   ingredient: '4 røgede pølser',           category: 'kod' }
+    ];
 
-    function getSavedHighscore(v) {
-      const raw = localStorage.getItem(keyFor(v));
-      return raw ? parseInt(raw, 10) : null;
+    const METHODS = [
+      {
+        phrase: 'i ovnen',
+        steps: (m, s, e) => [
+          'Tænd ovnen på 200°C.',
+          `Læg ${m} i et ovnfast fad, og krydr med salt og peber.`,
+          `Fordel ${e} over ${m}.`,
+          'Bag i ovnen i 25-35 minutter, til retten er gennemstegt.',
+          `Tilbered ${s} efter anvisning på pakken, og servér sammen med ${m}.`
+        ]
+      },
+      {
+        phrase: 'på panden',
+        steps: (m, s, e) => [
+          `Skær ${m} i mundrette stykker.`,
+          `Steg ${m} på en pande i olie ved god varme i 6-10 minutter, til det er gennemstegt.`,
+          `Tilsæt ${e}, og lad det simre med et par minutter.`,
+          `Tilbered ${s} undervejs, og servér det sammen med ${m} og saucen.`
+        ]
+      },
+      {
+        phrase: 'på grillen',
+        steps: (m, s, e) => [
+          'Tænd grillen, og lad den blive varm.',
+          `Krydr ${m} med salt, peber og lidt olie.`,
+          `Grill ${m} i 4-8 minutter på hver side, til det er gennemstegt.`,
+          `Pensl med ${e} de sidste minutter på grillen.`,
+          `Servér ${m} med ${s} og resten af ${e}.`
+        ]
+      },
+      {
+        phrase: 'i gryden',
+        steps: (m, s, e) => [
+          `Brun ${m} i en gryde med lidt olie.`,
+          `Tilsæt ${e} sammen med lidt vand eller bouillon, så det dækker halvt.`,
+          `Lad det simre under låg i 20-30 minutter, til ${m} er mørt.`,
+          `Tilbered ${s}, og servér gryderetten sammen med det.`
+        ]
+      },
+      {
+        phrase: 'i wokken',
+        steps: (m, s, e) => [
+          `Skær ${m} og evt. grøntsager i tynde strimler.`,
+          `Wok ${m} i olie ved høj varme i 3-5 minutter.`,
+          `Tilsæt ${e}, og vend godt rundt, så det dækker.`,
+          `Tilbered ${s}, og servér det sammen med woksen.`
+        ]
+      },
+      {
+        phrase: 'som gratin',
+        steps: (m, s, e) => [
+          'Tænd ovnen på 200°C.',
+          `Læg ${m} i et ovnfast fad sammen med ${s}.`,
+          `Hæld ${e} over, og fordel revet ost ovenpå.`,
+          'Gratiner i ovnen i 20-25 minutter, til overfladen er gylden og bobler.'
+        ]
+      },
+      {
+        phrase: 'som suppe',
+        steps: (m, s, e) => [
+          `Steg ${m} let i en gryde med olie.`,
+          `Tilsæt ${e} samt vand eller bouillon, og lad det koge op.`,
+          `Lad suppen simre i 15-20 minutter, til ${m} er mørt og smagene har sat sig.`,
+          `Tilbered ${s} (eller servér brød til), og servér suppen varm.`
+        ]
+      }
+    ];
+
+    const SIDES = [
+      { name: 'ris',                ingredient: '300 g ris' },
+      { name: 'kogte kartofler',    ingredient: '800 g kartofler' },
+      { name: 'ovnbagte kartofler', ingredient: '800 g kartofler' },
+      { name: 'pasta',              ingredient: '300 g pasta' },
+      { name: 'bulgur',             ingredient: '250 g bulgur' },
+      { name: 'quinoa',             ingredient: '250 g quinoa' },
+      { name: 'fladbrød',           ingredient: '4 stk. fladbrød' },
+      { name: 'grøn salat',         ingredient: 'salathoved, agurk og tomat' }
+    ];
+
+    const EXTRAS = [
+      { name: 'karrysauce',          ingredients: ['karry', 'kokosmælk', 'løg'] },
+      { name: 'citron-urtesauce',    ingredients: ['citron', 'frisk persille eller dild', 'hvidløg', 'olivenolie'] },
+      { name: 'hvidløgssmør',        ingredients: ['smør', 'hvidløg', 'persille'] },
+      { name: 'tomatsauce',          ingredients: ['hakkede tomater', 'løg', 'hvidløg', 'oregano'] },
+      { name: 'flødesauce',          ingredients: ['fløde', 'bouillon', 'parmesan'] },
+      { name: 'soya-glaze',          ingredients: ['soya', 'honning', 'hvidløg', 'ingefær'] },
+      { name: 'paprika-krydring',    ingredients: ['paprika', 'spidskommen', 'chili', 'olivenolie'] },
+      { name: 'pesto',               ingredients: ['pesto', 'pinjekerner', 'parmesan'] },
+      { name: 'chili-honning glaze', ingredients: ['chili', 'honning', 'lime', 'soya'] }
+    ];
+
+    const CATEGORY_LABEL = { kod: 'Kød', fisk: 'Fisk', veg: 'Vegetarisk' };
+    const CATEGORY_BADGE = { kod: 'badge-kod', fisk: 'badge-fisk', veg: 'badge-veg' };
+
+    const GENERIC_INGREDIENTS = ['Salt og peber', 'Olivenolie'];
+
+    // --- Recipe generation -------------------------------------------------------
+    // Index i = weekIndex(0-51) * 7 + dayIndex(0-6), range 0..363.
+    // Step sizes are chosen coprime to the array lengths so each axis cycles
+    // through every value, and the combined period (lcm = 504) exceeds 364 –
+    // meaning every one of the 364 week/day slots gets a unique combination.
+    function recipeForSlot(i) {
+      const main = MAINS[i % MAINS.length];                 // step 1, period 14
+      const method = METHODS[(i * 3) % METHODS.length];     // step 3, period 7
+      const side = SIDES[(i * 5) % SIDES.length];           // step 5, period 8
+      const extra = EXTRAS[(i * 7) % EXTRAS.length];        // step 7, period 9
+
+      const titleRaw = `${main.name} ${method.phrase} med ${side.name} og ${extra.name}`;
+      const title = titleRaw.charAt(0).toUpperCase() + titleRaw.slice(1);
+
+      const ingredients = [
+        main.ingredient,
+        side.ingredient,
+        ...extra.ingredients,
+        ...GENERIC_INGREDIENTS
+      ];
+
+      const steps = method.steps(main.name, side.name, extra.name);
+
+      return {
+        title,
+        category: main.category,
+        ingredients,
+        steps
+      };
     }
-    function setSavedHighscore(v, score) {
-      localStorage.setItem(keyFor(v), String(score));
+
+    function weekMenu(weekNumber) {
+      const weekIndex = weekNumber - 1; // 0-based
+      const menu = [];
+      for (let day = 0; day < 7; day++) {
+        const slot = weekIndex * 7 + day;
+        menu.push(recipeForSlot(slot));
+      }
+      return menu;
     }
 
-    function randomInt(min, max) {
-      return Math.floor(Math.random() * (max - min + 1)) + min;
+    // --- Date helpers -------------------------------------------------------------
+
+    function getISOWeek(date) {
+      const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+      const dayNum = (d.getUTCDay() + 6) % 7;
+      d.setUTCDate(d.getUTCDate() - dayNum + 3);
+      const firstThursday = new Date(Date.UTC(d.getUTCFullYear(), 0, 4));
+      const diff = (d - firstThursday) / 86400000;
+      return 1 + Math.round(diff / 7);
     }
 
-    function beep(freq = 440, durMs = 120, type = 'sine', vol = 0.1) {
+    function getMondayOfISOWeek(week, year) {
+      const simple = new Date(year, 0, 1 + (week - 1) * 7);
+      const dow = simple.getDay();
+      const monday = new Date(simple);
+      if (dow <= 4) {
+        monday.setDate(simple.getDate() - dow + 1);
+      } else {
+        monday.setDate(simple.getDate() + 8 - dow);
+      }
+      return monday;
+    }
+
+    function formatDate(date) {
+      return date.toLocaleDateString('da-DK', { day: 'numeric', month: 'short' });
+    }
+
+    // --- Rendering ------------------------------------------------------------
+
+    const weekSelect = document.getElementById('weekSelect');
+    const prevWeekBtn = document.getElementById('prevWeek');
+    const nextWeekBtn = document.getElementById('nextWeek');
+    const thisWeekBtn = document.getElementById('thisWeekBtn');
+    const weekRangeEl = document.getElementById('weekRange');
+    const dayGrid = document.getElementById('dayGrid');
+    const shoppingList = document.getElementById('shoppingList');
+    const copyListBtn = document.getElementById('copyListBtn');
+
+    for (let w = 1; w <= 52; w++) {
+      const opt = document.createElement('option');
+      opt.value = String(w);
+      opt.textContent = `Uge ${w}`;
+      weekSelect.appendChild(opt);
+    }
+
+    function currentYear() {
+      return new Date().getFullYear();
+    }
+
+    function render(weekNumber) {
+      weekSelect.value = String(weekNumber);
+
+      const monday = getMondayOfISOWeek(weekNumber, currentYear());
+      const sunday = new Date(monday);
+      sunday.setDate(monday.getDate() + 6);
+      weekRangeEl.textContent = `${formatDate(monday)} – ${formatDate(sunday)}`;
+
+      const menu = weekMenu(weekNumber);
+
+      dayGrid.innerHTML = '';
+      menu.forEach((recipe, idx) => {
+        const card = document.createElement('div');
+        card.className = 'day-card';
+
+        const dayName = document.createElement('div');
+        dayName.className = 'day-name';
+        dayName.textContent = DAY_NAMES[idx];
+        card.appendChild(dayName);
+
+        const title = document.createElement('h3');
+        title.textContent = recipe.title;
+        card.appendChild(title);
+
+        const badge = document.createElement('span');
+        badge.className = `badge ${CATEGORY_BADGE[recipe.category]}`;
+        badge.textContent = CATEGORY_LABEL[recipe.category];
+        card.appendChild(badge);
+
+        const details = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.textContent = 'Se opskrift';
+        details.appendChild(summary);
+
+        const ingHeading = document.createElement('h4');
+        ingHeading.textContent = 'Ingredienser (4 personer)';
+        details.appendChild(ingHeading);
+
+        const ingList = document.createElement('ul');
+        recipe.ingredients.forEach(ing => {
+          const li = document.createElement('li');
+          li.textContent = ing;
+          ingList.appendChild(li);
+        });
+        details.appendChild(ingList);
+
+        const stepHeading = document.createElement('h4');
+        stepHeading.textContent = 'Fremgangsmåde';
+        details.appendChild(stepHeading);
+
+        const stepList = document.createElement('ol');
+        recipe.steps.forEach(step => {
+          const li = document.createElement('li');
+          li.textContent = step;
+          stepList.appendChild(li);
+        });
+        details.appendChild(stepList);
+
+        card.appendChild(details);
+        dayGrid.appendChild(card);
+      });
+
+      renderShoppingList(menu);
+    }
+
+    function renderShoppingList(menu) {
+      const all = new Set();
+      menu.forEach(recipe => {
+        recipe.ingredients.forEach(ing => all.add(ing));
+      });
+
+      const sorted = Array.from(all).sort((a, b) => a.localeCompare(b, 'da'));
+
+      shoppingList.innerHTML = '';
+      sorted.forEach(ing => {
+        const li = document.createElement('li');
+        li.textContent = ing;
+        shoppingList.appendChild(li);
+      });
+
+      shoppingList.dataset.text = sorted.join('\n');
+    }
+
+    function clampWeek(w) {
+      if (w < 1) return 52;
+      if (w > 52) return 1;
+      return w;
+    }
+
+    let currentWeek = Math.min(getISOWeek(new Date()), 52);
+
+    weekSelect.addEventListener('change', () => {
+      currentWeek = parseInt(weekSelect.value, 10);
+      render(currentWeek);
+    });
+
+    prevWeekBtn.addEventListener('click', () => {
+      currentWeek = clampWeek(currentWeek - 1);
+      render(currentWeek);
+    });
+
+    nextWeekBtn.addEventListener('click', () => {
+      currentWeek = clampWeek(currentWeek + 1);
+      render(currentWeek);
+    });
+
+    thisWeekBtn.addEventListener('click', () => {
+      currentWeek = Math.min(getISOWeek(new Date()), 52);
+      render(currentWeek);
+    });
+
+    copyListBtn.addEventListener('click', async () => {
+      const text = shoppingList.dataset.text || '';
       try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = type; osc.frequency.value = freq;
-        gain.gain.value = vol;
-        osc.connect(gain).connect(ctx.destination);
-        osc.start();
-        setTimeout(() => { osc.stop(); ctx.close(); }, durMs);
-      } catch (_) { /* lyd kan være blokeret */ }
-    }
-
-    function vibrate(pattern) {
-      if (navigator.vibrate) navigator.vibrate(pattern);
-    }
-
-    function hotColdHint(diff, maxVal) {
-      const ratio = diff / maxVal;
-      if (diff === 0) return 'Bingo!';
-      if (ratio <= 0.01) return 'Ekstremt varmt 🔥';
-      if (ratio <= 0.03) return 'Meget varmt 🔥';
-      if (ratio <= 0.06) return 'Varmt ♨️';
-      if (ratio <= 0.10) return 'Lunt 🙂';
-      return 'Koldt 🧊';
-    }
-
-    function parseLimit(selVal) {
-      return selVal === '∞' ? Infinity : parseInt(selVal, 10);
-    }
-
-    function init() {
-      maxVal = parseInt(rangeSel.value, 10);
-      limit = parseLimit(maxTriesSel.value);
-      secret = randomInt(1, maxVal);
-      attempts = 0;
-      remaining = Number.isFinite(limit) ? limit : Infinity;
-      history = [];
-      gameOver = false;
-
-      attemptsEl.textContent = '0';
-      leftEl.textContent = Number.isFinite(remaining) ? String(remaining) : '∞';
-      historyEl.textContent = '—';
-      feedback.textContent = '';
-      input.value = '';
-      input.min = '1';
-      input.max = String(maxVal);
-      input.placeholder = \`Skriv et tal (1–\${maxVal})…\`;
-
-      input.disabled = false;
-      checkBtn.disabled = false;
-      resetBtn.hidden = true;
-
-      const hs = getSavedHighscore(maxVal);
-      highscoreEl.textContent = (hs ?? '—');
-
-      input.focus?.();
-    }
-
-    function endGame(win) {
-      gameOver = true;
-      input.disabled = true;
-      checkBtn.disabled = true;
-      resetBtn.hidden = false;
-
-      if (win) {
-        vibrate([60, 40, 160]);
-        beep(880, 140, 'triangle', 0.12);
-        const hs = getSavedHighscore(maxVal);
-        if (hs == null || attempts < hs) {
-          setSavedHighscore(maxVal, attempts);
-          highscoreEl.textContent = String(attempts);
-          feedback.textContent += ' — Ny highscore! 🏆';
-        }
-      } else {
-        vibrate([200, 100, 200]);
-        beep(220, 160, 'sawtooth', 0.08);
+        await navigator.clipboard.writeText(text);
+        copyListBtn.textContent = 'Kopieret! ✓';
+      } catch (_) {
+        copyListBtn.textContent = 'Kunne ikke kopiere';
       }
-    }
+      setTimeout(() => { copyListBtn.textContent = 'Kopiér indkøbsliste'; }, 1800);
+    });
 
-    function onSubmit(e) {
-      e.preventDefault();
-      if (gameOver) return;
-
-      const raw = input.value.trim();
-      const val = parseInt(raw, 10);
-
-      if (!raw || Number.isNaN(val)) {
-        feedback.textContent = 'Skriv et tal først 😊';
-        return;
-      }
-      if (val < 1 || val > maxVal) {
-        feedback.textContent = \`Kun tal mellem 1 og \${maxVal}, tak.\`;
-        vibrate(80);
-        beep(320, 90, 'square', 0.06);
-        return;
-      }
-
-      attempts += 1;
-      attemptsEl.textContent = String(attempts);
-      history.push(val);
-      historyEl.textContent = history.join(', ');
-
-      if (val === secret) {
-        feedback.textContent = \`Rigtigt! \${val} var tallet 🎉\`;
-        endGame(true);
-        return;
-      }
-
-      const diff = Math.abs(val - secret);
-      const direction = val < secret ? 'For lavt' : 'For højt';
-      feedback.textContent = \`\${direction}. \${hotColdHint(diff, maxVal)}\`;
-      vibrate(60);
-      beep(360, 100, 'sine', 0.06);
-
-      if (Number.isFinite(remaining)) {
-        remaining -= 1;
-        leftEl.textContent = String(remaining);
-        if (remaining <= 0) {
-          feedback.textContent = \`Game over. Tallet var \${secret}.\`;
-          endGame(false);
-        }
-      } else {
-        leftEl.textContent = '∞';
-      }
-
-      input.select?.();
-    }
-
-    form.addEventListener('submit', onSubmit);
-    resetBtn.addEventListener('click', init);
-    newGameBtn.addEventListener('click', init);
-    rangeSel.addEventListener('change', init);
-    maxTriesSel.addEventListener('change', init);
-
-    init();
+    render(currentWeek);
   })();
   </script>
 </body>
