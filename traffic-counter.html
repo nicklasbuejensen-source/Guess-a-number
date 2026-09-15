@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="theme-color" content="#171C22" />
+<title>Snitpunkt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+  :root {
+    --ground:#EEF0F2;
+    --surface:#FFFFFF;
+    --line:#D3D8DD;
+    --ink:#14181D;
+    --muted:#5E6871;
+    --accent:#E8A317;
+    --accent-ink:#1A1206;
+    --danger:#B3402F;
+    --good:#2E7D5B;
+    --panel:#171C22;
+    --panel-2:#1F262E;
+    --panel-line:#2E3841;
+    --panel-ink:#F3F5F7;
+    --panel-muted:#8C99A5;
+    --shadow:0 1px 2px rgba(20,24,29,.08), 0 8px 24px rgba(20,24,29,.06);
+    --r:14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground:#0E1216;
+      --surface:#171C22;
+      --line:#2A333C;
+      --ink:#E9EDF1;
+      --muted:#93A0AB;
+      --accent:#F0B429;
+      --danger:#D9634F;
+      --good:#4FA37C;
+      --panel:#1C232A;
+      --panel-2:#242D36;
+      --panel-line:#38434E;
+      --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.3);
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground:#0E1216;
+    --surface:#171C22;
+    --line:#2A333C;
+    --ink:#E9EDF1;
+    --muted:#93A0AB;
+    --accent:#F0B429;
+    --danger:#D9634F;
+    --good:#4FA37C;
+    --panel:#1C232A;
+    --panel-2:#242D36;
+    --panel-line:#38434E;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.3);
+  }
+
+  *,*::before,*::after { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  html { height:100%; -webkit-text-size-adjust:100%; }
+  :root { padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px); }
+  body {
+    height:100%; margin:0;
+    background:var(--ground); color:var(--ink);
+    font-family:"IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size:15px; line-height:1.45;
+    -webkit-tap-highlight-color:transparent;
+    overscroll-behavior:none;
+  }
+  button, input { font:inherit; color:inherit; }
+  button { cursor:pointer; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+
+  .app {
+    height:100%;
+    display:grid;
+    grid-template-rows:auto auto 1fr auto;
+    gap:10px;
+    padding:14px 16px 12px;
+    max-width:640px; margin:0 auto;
+  }
+
+  /* --- Opgavelinje --- */
+  .job {
+    display:grid; grid-template-columns:1fr auto; align-items:center; gap:10px;
+    width:100%; text-align:left;
+    background:var(--surface); border:1px solid var(--line);
+    border-radius:var(--r); box-shadow:var(--shadow);
+    padding:11px 12px 10px;
+    position:relative; overflow:hidden;
+  }
+  .job__text { min-width:0; overflow:hidden; display:block; }
+  .job__addr {
+    font-family:"Archivo", ui-sans-serif, sans-serif;
+    font-weight:700; font-size:1.02rem; letter-spacing:-.01em;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .job__addr.is-empty { color:var(--muted); font-weight:600; }
+  .job__when {
+    font-family:"IBM Plex Mono", ui-monospace, monospace;
+    font-size:.78rem; color:var(--muted); margin-top:2px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .job__edit {
+    font-size:.72rem; letter-spacing:.09em; text-transform:uppercase; font-weight:600;
+    color:var(--muted); border:1px solid var(--line); border-radius:999px;
+    padding:5px 11px; background:transparent; flex:none;
+  }
+  .job__bar { position:absolute; left:0; bottom:0; height:2px; width:0%; background:var(--accent); transition:width .6s linear; }
+
+  /* --- Tælleværk --- */
+  .readout { display:grid; justify-items:center; align-content:center; padding:4px 0 2px; }
+  .count {
+    font-family:"Archivo", ui-sans-serif, sans-serif;
+    font-weight:800; font-variant-numeric:tabular-nums;
+    font-size:clamp(4rem, 21vw, 7rem); line-height:.92;
+    letter-spacing:-.045em;
+    transition:transform .09s ease-out;
+  }
+  .count.bump { transform:scale(1.045); }
+  .count__unit {
+    font-family:"IBM Plex Sans", sans-serif;
+    font-size:.72rem; font-weight:600; letter-spacing:.13em; text-transform:uppercase;
+    color:var(--muted); margin-top:7px;
+  }
+  .stats {
+    display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; justify-content:center;
+  }
+  .stat {
+    display:flex; align-items:baseline; gap:6px;
+    border:1px solid var(--line); border-radius:999px;
+    padding:4px 11px 5px; background:var(--surface);
+  }
+  .stat b {
+    font-family:"Archivo", sans-serif; font-weight:700; font-variant-numeric:tabular-nums;
+    font-size:.88rem;
+  }
+  .stat span { font-size:.72rem; color:var(--muted); letter-spacing:.03em; }
+
+  /* --- Tap-flade --- */
+  .tap {
+    position:relative; overflow:hidden;
+    border:none; border-radius:20px;
+    background:var(--panel); color:var(--panel-ink);
+    min-height:200px;
+    display:grid; place-content:center; justify-items:center; gap:14px;
+    padding:20px;
+    touch-action:manipulation; user-select:none; -webkit-user-select:none;
+    box-shadow:var(--shadow);
+    transition:transform .07s ease-out, background-color .12s;
+  }
+  .tap::before {
+    content:""; position:absolute; left:0; right:0; top:50%; height:10px;
+    transform:translateY(-50%);
+    background:repeating-linear-gradient(90deg, var(--accent) 0 34px, transparent 34px 68px);
+    opacity:.09;
+  }
+  .tap:active { transform:scale(.988); background:var(--panel-2); }
+  .tap__plus {
+    position:relative;
+    width:88px; height:88px; border-radius:50%;
+    border:2px solid var(--accent);
+    display:grid; place-content:center;
+    font-family:"Archivo", sans-serif; font-weight:700; font-size:2.6rem; line-height:1;
+    color:var(--accent);
+  }
+  .tap__hint {
+    position:relative;
+    font-size:.74rem; font-weight:600; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--panel-muted); text-align:center; max-width:22ch; line-height:1.6;
+  }
+  .ripple {
+    position:absolute; border-radius:50%; pointer-events:none;
+    background:var(--accent); opacity:.26;
+    transform:translate(-50%,-50%) scale(0);
+    animation:ripple .45s ease-out forwards;
+  }
+  @keyframes ripple { to { transform:translate(-50%,-50%) scale(1); opacity:0; } }
+
+  /* --- Handlinger --- */
+  .actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .btn {
+    border:1px solid var(--line); background:var(--surface); color:var(--ink);
+    border-radius:var(--r); padding:13px 10px;
+    font-weight:600; font-size:.92rem;
+    display:flex; align-items:center; justify-content:center; gap:7px;
+    box-shadow:var(--shadow);
+    transition:opacity .15s, border-color .15s, color .15s;
+  }
+  .btn:active { opacity:.72; }
+  .btn:disabled { opacity:.38; cursor:default; }
+  .btn--danger { color:var(--danger); }
+  .btn--danger.armed { border-color:var(--danger); background:var(--danger); color:#fff; }
+  .btn--accent { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+  .btn svg { width:17px; height:17px; flex:none; }
+
+  /* --- Panel --- */
+  .sheet {
+    position:fixed; inset:0; z-index:20;
+    background:rgba(10,13,16,.55);
+    display:flex; align-items:flex-end; justify-content:center;
+    padding:16px;
+    padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));
+    -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px);
+  }
+  .sheet__card {
+    width:100%; max-width:480px; max-height:88vh; overflow-y:auto;
+    background:var(--surface); border:1px solid var(--line); border-radius:20px;
+    padding:18px 18px 16px;
+    display:grid; gap:14px;
+    animation:rise .22s cubic-bezier(.2,.8,.3,1);
+  }
+  @keyframes rise { from { transform:translateY(14px); opacity:0; } }
+  .sheet__title {
+    font-family:"Archivo", sans-serif; font-weight:700; font-size:1.14rem; margin:0;
+    letter-spacing:-.015em;
+  }
+  .field { display:grid; gap:5px; }
+  .field > label {
+    font-size:.7rem; font-weight:600; letter-spacing:.11em; text-transform:uppercase; color:var(--muted);
+  }
+  .field input {
+    font-size:16px; padding:11px 12px;
+    border:1px solid var(--line); border-radius:11px;
+    background:var(--ground); color:var(--ink);
+    width:100%; min-width:0;
+  }
+  .field input:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 26%, transparent); }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .toggle {
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    border:1px solid var(--line); border-radius:11px; padding:10px 12px;
+    background:transparent; width:100%; text-align:left;
+  }
+  .toggle__state { font-size:.78rem; font-weight:600; color:var(--muted); }
+  .toggle[aria-pressed="true"] .toggle__state { color:var(--good); }
+  .note { font-size:.76rem; color:var(--muted); margin:0; }
+  .sheet__actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+
+  .toast {
+    position:fixed; left:50%; transform:translateX(-50%);
+    bottom:calc(22px + env(safe-area-inset-bottom,0px));
+    background:var(--panel); color:var(--panel-ink);
+    border:1px solid var(--panel-line);
+    padding:9px 16px; border-radius:999px;
+    font-size:.84rem; font-weight:500; z-index:40;
+    box-shadow:0 8px 24px rgba(0,0,0,.28);
+    animation:toast .2s ease-out;
+  }
+  @keyframes toast { from { opacity:0; transform:translate(-50%,8px); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; }
+  }
+  @media (min-height:760px) {
+    .tap { min-height:300px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <button class="job" id="jobBtn" type="button">
+    <span class="job__text">
+      <span class="job__addr is-empty" id="jobAddr">Tilføj adresse</span>
+      <span class="job__when" id="jobWhen">—</span>
+    </span>
+    <span class="job__edit">Ret</span>
+    <span class="job__bar" id="jobBar"></span>
+  </button>
+
+  <section class="readout">
+    <div class="count" id="count">0</div>
+    <div class="count__unit">køretøjer</div>
+    <div class="stats">
+      <span class="stat"><b id="statRate">—</b><span>kt/t</span></span>
+      <span class="stat"><b id="statLast">—</b><span>sidste</span></span>
+    </div>
+  </section>
+
+  <button class="tap" id="tap" type="button" aria-label="Registrér et køretøj">
+    <span class="tap__plus" aria-hidden="true">+</span>
+    <span class="tap__hint">Tryk her ved hvert køretøj</span>
+  </button>
+
+  <div class="actions">
+    <button class="btn" id="undoBtn" type="button" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M3.5 13a9 9 0 1 0 2.1-6.4L3 9"/></svg>
+      Fortryd
+    </button>
+    <button class="btn btn--danger" id="resetBtn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg>
+      <span id="resetLabel">Nulstil</span>
+    </button>
+  </div>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet__card" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <h2 class="sheet__title" id="sheetTitle">Tælling</h2>
+
+    <div class="field">
+      <label for="fAddr">Adresse / snitpunkt</label>
+      <input id="fAddr" type="text" inputmode="text" autocomplete="street-address" placeholder="fx Vestergade 12, 8000 Aarhus" />
+    </div>
+
+    <div class="field">
+      <label for="fDate">Dato</label>
+      <input id="fDate" type="date" />
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label for="fFrom">Fra kl.</label>
+        <input id="fFrom" type="time" />
+      </div>
+      <div class="field">
+        <label for="fTo">Til kl.</label>
+        <input id="fTo" type="time" />
+      </div>
+    </div>
+
+    <button class="toggle" id="soundBtn" type="button" aria-pressed="false">
+      <span>Klik-lyd ved registrering</span>
+      <span class="toggle__state" id="soundState">Fra</span>
+    </button>
+
+    <p class="note" id="wakeNote">Skærmen holdes tændt, mens du tæller.</p>
+
+    <div class="sheet__actions">
+      <button class="btn" id="copyBtn" type="button">Kopiér opsamling</button>
+      <button class="btn btn--accent" id="doneBtn" type="button">Færdig</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var KEY = "snitpunkt.v1";
+  var $ = function (id) { return document.getElementById(id); };
+
+  var el = {
+    count: $("count"), rate: $("statRate"), last: $("statLast"),
+    tap: $("tap"), undo: $("undoBtn"), reset: $("resetBtn"), resetLabel: $("resetLabel"),
+    job: $("jobBtn"), jobAddr: $("jobAddr"), jobWhen: $("jobWhen"), jobBar: $("jobBar"),
+    sheet: $("sheet"), fAddr: $("fAddr"), fDate: $("fDate"), fFrom: $("fFrom"), fTo: $("fTo"),
+    sound: $("soundBtn"), soundState: $("soundState"), copy: $("copyBtn"), done: $("doneBtn"),
+    wakeNote: $("wakeNote")
+  };
+
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+
+  var now = new Date();
+  var state = {
+    address: "",
+    date: now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate()),
+    from: pad(now.getHours()) + ":00",
+    to: pad((now.getHours() + 1) % 24) + ":00",
+    sound: false,
+    taps: []
+  };
+
+  /* ---------- lager ---------- */
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return;
+      var saved = JSON.parse(raw);
+      if (saved && typeof saved === "object") {
+        if (typeof saved.address === "string") state.address = saved.address;
+        if (typeof saved.date === "string") state.date = saved.date;
+        if (typeof saved.from === "string") state.from = saved.from;
+        if (typeof saved.to === "string") state.to = saved.to;
+        state.sound = !!saved.sound;
+        if (Array.isArray(saved.taps)) state.taps = saved.taps.filter(function (t) { return typeof t === "number"; });
+      }
+    } catch (e) { /* privat vindue eller spærret lager */ }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  /* ---------- formatering ---------- */
+  function parseTime(str) {
+    if (!/^\d{2}:\d{2}$/.test(str || "")) return null;
+    return { h: +str.slice(0, 2), m: +str.slice(3, 5) };
+  }
+  function durationHours() {
+    var a = parseTime(state.from), b = parseTime(state.to);
+    if (!a || !b) return null;
+    var mins = (b.h * 60 + b.m) - (a.h * 60 + a.m);
+    if (mins <= 0) mins += 24 * 60;
+    return mins / 60;
+  }
+  function prettyDate() {
+    var d = state.date ? new Date(state.date + "T00:00:00") : null;
+    if (!d || isNaN(d.getTime())) return "";
+    try {
+      return d.toLocaleDateString("da-DK", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+    } catch (e) {
+      return state.date;
+    }
+  }
+  function clockOf(ts) {
+    var d = new Date(ts);
+    return pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+  }
+
+  /* ---------- tegning ---------- */
+  function renderJob() {
+    var hasAddr = state.address.trim().length > 0;
+    el.jobAddr.textContent = hasAddr ? state.address.trim() : "Tilføj adresse";
+    el.jobAddr.classList.toggle("is-empty", !hasAddr);
+
+    var bits = [];
+    var pd = prettyDate();
+    if (pd) bits.push(pd);
+    if (state.from && state.to) bits.push(state.from + "–" + state.to);
+    el.jobWhen.textContent = bits.length ? bits.join("  ·  ") : "Vælg dato og tidsrum";
+  }
+
+  function renderStats() {
+    var hrs = durationHours();
+    if (hrs && state.taps.length) {
+      el.rate.textContent = Math.round(state.taps.length / hrs);
+    } else {
+      el.rate.textContent = "—";
+    }
+    el.last.textContent = state.taps.length ? clockOf(state.taps[state.taps.length - 1]) : "—";
+  }
+
+  function renderCount(bump) {
+    el.count.textContent = state.taps.length;
+    el.undo.disabled = state.taps.length === 0;
+    if (bump) {
+      el.count.classList.remove("bump");
+      void el.count.offsetWidth;
+      el.count.classList.add("bump");
+    }
+    renderStats();
+  }
+
+  function renderProgress() {
+    var a = parseTime(state.from), b = parseTime(state.to);
+    if (!a || !b || !state.date) { el.jobBar.style.width = "0%"; return; }
+    var start = new Date(state.date + "T" + state.from + ":00");
+    var end = new Date(state.date + "T" + state.to + ":00");
+    if (isNaN(start.getTime()) || isNaN(end.getTime())) { el.jobBar.style.width = "0%"; return; }
+    if (end <= start) end = new Date(end.getTime() + 24 * 3600 * 1000);
+    var pct = (Date.now() - start.getTime()) / (end.getTime() - start.getTime()) * 100;
+    el.jobBar.style.width = Math.max(0, Math.min(100, pct)) + "%";
+  }
+
+  function renderAll() { renderJob(); renderCount(false); renderProgress(); }
+
+  /* ---------- lyd ---------- */
+  var actx = null;
+  function blip() {
+    if (!state.sound) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!actx) actx = new AC();
+      if (actx.state === "suspended") actx.resume();
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.type = "square";
+      o.frequency.setValueAtTime(1180, actx.currentTime);
+      g.gain.setValueAtTime(0.0001, actx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.09, actx.currentTime + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + 0.05);
+      o.connect(g); g.connect(actx.destination);
+      o.start(); o.stop(actx.currentTime + 0.06);
+    } catch (e) {}
+  }
+
+  /* ---------- skærmlås ---------- */
+  var wake = null;
+  function keepAwake() {
+    if (!("wakeLock" in navigator)) { el.wakeNote.textContent = "Slå auto-lås fra i Indstillinger, hvis skærmen slukker under tælling."; return; }
+    if (wake) return;
+    navigator.wakeLock.request("screen").then(function (s) {
+      wake = s;
+      s.addEventListener("release", function () { wake = null; });
+    }).catch(function () {});
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible" && state.taps.length) keepAwake();
+  });
+
+  /* ---------- registrering ---------- */
+  function ripple(x, y) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var r = el.tap.getBoundingClientRect();
+    var size = Math.max(r.width, r.height) * 1.5;
+    var s = document.createElement("span");
+    s.className = "ripple";
+    s.style.width = s.style.height = size + "px";
+    s.style.left = (x - r.left) + "px";
+    s.style.top = (y - r.top) + "px";
+    el.tap.appendChild(s);
+    setTimeout(function () { s.remove(); }, 480);
+  }
+
+  function register(x, y) {
+    state.taps.push(Date.now());
+    renderCount(true);
+    save();
+    blip();
+    keepAwake();
+    if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {} }
+    if (typeof x === "number") ripple(x, y);
+    disarmReset();
+  }
+
+  el.tap.addEventListener("pointerdown", function (ev) {
+    ev.preventDefault();
+    register(ev.clientX, ev.clientY);
+  });
+  // Tastatur: Enter/Mellemrum giver et click uden pointer (detail === 0)
+  el.tap.addEventListener("click", function (ev) {
+    if (ev.detail === 0) register();
+  });
+  el.tap.addEventListener("contextmenu", function (ev) { ev.preventDefault(); });
+
+  /* ---------- fortryd + nulstil ---------- */
+  el.undo.addEventListener("click", function () {
+    if (!state.taps.length) return;
+    state.taps.pop();
+    renderCount(false);
+    save();
+    disarmReset();
+  });
+
+  var armed = false, armTimer = null;
+  function disarmReset() {
+    if (!armed) return;
+    armed = false;
+    clearTimeout(armTimer);
+    el.reset.classList.remove("armed");
+    el.resetLabel.textContent = "Nulstil";
+  }
+  el.reset.addEventListener("click", function () {
+    if (!armed) {
+      if (!state.taps.length) return;
+      armed = true;
+      el.reset.classList.add("armed");
+      el.resetLabel.textContent = "Tryk igen";
+      armTimer = setTimeout(disarmReset, 3500);
+      return;
+    }
+    disarmReset();
+    state.taps = [];
+    renderCount(false);
+    save();
+    toast("Tællingen er nulstillet");
+  });
+
+  /* ---------- panel ---------- */
+  function openSheet() {
+    el.fAddr.value = state.address;
+    el.fDate.value = state.date;
+    el.fFrom.value = state.from;
+    el.fTo.value = state.to;
+    setSoundUI();
+    el.sheet.hidden = false;
+    if (!state.address) setTimeout(function () { el.fAddr.focus(); }, 60);
+  }
+  function closeSheet() {
+    state.address = el.fAddr.value;
+    state.date = el.fDate.value;
+    state.from = el.fFrom.value;
+    state.to = el.fTo.value;
+    save();
+    renderAll();
+    el.sheet.hidden = true;
+  }
+  el.job.addEventListener("click", openSheet);
+  el.done.addEventListener("click", closeSheet);
+  el.sheet.addEventListener("click", function (ev) { if (ev.target === el.sheet) closeSheet(); });
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape" && !el.sheet.hidden) closeSheet();
+  });
+
+  function setSoundUI() {
+    el.sound.setAttribute("aria-pressed", state.sound ? "true" : "false");
+    el.soundState.textContent = state.sound ? "Til" : "Fra";
+  }
+  el.sound.addEventListener("click", function () {
+    state.sound = !state.sound;
+    setSoundUI();
+    save();
+    blip();
+  });
+
+  /* ---------- opsamling ---------- */
+  function summary() {
+    var hrs = durationHours();
+    var lines = [
+      "Trafiktælling",
+      "Adresse: " + (state.address.trim() || "ikke angivet"),
+      "Dato: " + (prettyDate() || "ikke angivet"),
+      "Tidsrum: " + (state.from && state.to ? state.from + "–" + state.to : "ikke angivet"),
+      "Køretøjer i alt: " + state.taps.length
+    ];
+    if (hrs && state.taps.length) lines.push("Gennemsnit: " + Math.round(state.taps.length / hrs) + " kt/t");
+    return lines.join("\n");
+  }
+  el.copy.addEventListener("click", function () {
+    var text = summary();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        toast("Opsamling kopieret");
+      }).catch(function () { fallbackCopy(text); });
+    } else {
+      fallbackCopy(text);
+    }
+  });
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) {}
+    ta.remove();
+    toast(ok ? "Opsamling kopieret" : "Kunne ikke kopiere. Markér teksten manuelt.");
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    var old = document.querySelector(".toast");
+    if (old) old.remove();
+    var t = document.createElement("div");
+    t.className = "toast";
+    t.setAttribute("role", "status");
+    t.textContent = msg;
+    document.body.appendChild(t);
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.remove(); }, 2200);
+  }
+
+  /* ---------- start ---------- */
+  load();
+  renderAll();
+  setInterval(renderProgress, 10000);
+
+  if (window.claude && window.claude.hot) {
+    try {
+      window.claude.hot.snapshot(function () { return state; });
+      if (window.claude.hot.data && Array.isArray(window.claude.hot.data.taps)) {
+        state = window.claude.hot.data;
+        renderAll();
+      }
+    } catch (e) {}
+  }
+
+  if (!state.address && !state.taps.length) openSheet();
+})();
+</script>
+</body>
+</html>
